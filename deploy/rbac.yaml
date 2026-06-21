@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: secret-operator
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: secret-operator
+  namespace: secret-operator
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: secret-operator
+rules:
+  # Watch and reconcile ComposedStaticSecret resources
+  - apiGroups: [julnicolas.eu]
+    resources: [composedstaticsecrets]
+    verbs: [get, list, watch]
+  - apiGroups: [julnicolas.eu]
+    resources: [composedstaticsecrets/status]
+    verbs: [get, patch, update]
+
+  # Manage the generated Kubernetes Secrets
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, list, watch, create, update, patch, delete]
+
+  # Kopf bookkeeping: post events and acquire leader-election lease
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [create, patch]
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: secret-operator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: secret-operator
+subjects:
+  - kind: ServiceAccount
+    name: secret-operator
+    namespace: secret-operator

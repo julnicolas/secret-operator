@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secret-operator
+  namespace: secret-operator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: secret-operator
+  template:
+    metadata:
+      labels:
+        app: secret-operator
+    spec:
+      serviceAccountName: secret-operator
+      containers:
+        - name: operator
+          # Replace with your registry and tag before deploying
+          image: <your-registry>/secret-operator:latest
+          imagePullPolicy: Always
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
